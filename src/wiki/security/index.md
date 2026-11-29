@@ -40,6 +40,39 @@ You may view this file and its many comments either on your filesystem, or [here
 
 You should read up on the possible sysctl options [here](https://docs.kernel.org/admin-guide/sysctl/index.html).
 
+# Restricting /proc access
+
+By default on most Linux distributions (including Basix), all users have full read access to /proc and can view things running as other users.
+
+You may wish to create a group that permits access to this for users that may need it, such as your own. Assuming you do, this makes recon a bit more annoying.
+
+To set this up, you may, assuming busybox:
+
+``addgroup -S proc`` to create a `proc` group
+
+Then, ``/proc`` must be remounted to enforce this. Assuming usage of the `stab` filesystem mount script (take a look at the [stab page]()), a user may:
+
+`/etc/mnt.d/05-proc`:
+```
+mount -o remount,rw,nosuid,nodev,noexec,relatime,hidepid=2,gid=proc /proc || return
+```
+
+...to remount `/proc` with read only permissions for members of `proc`.
+
+`hidepid=2` in this context is "invisible." What this means is that users that aren't a member of `proc` cannot see other users' processes *at all* and is what I recommend.
+
+If this were instead set to 1, other users' `/proc/<pid>/` directories would still be listed, but non-members would be unable to look inside of them.
+
+You should then add your user to the `proc` group if you want your user to be able to see all running processes, for example, assuming busybox:
+
+```
+addgroup kris proc
+```
+
+...where `kris` is your own username.
+
+There is a chance that this breaks some things, GNOME's `gdm` comes to mind, but that isn't packaged anyway (and probably won't be).
+
 # Secure Boot
 
 No, it's not an attack on the ecosystem. Secure boot is a wonderful bit of boot chain hardening when done correctly. Currently, [sbctl](https://github.com/Foxboron/sbctl) is provided in the repo to enable one to set up self-signed secure boot, and you should reference the documentation on the Github page for doing so.
