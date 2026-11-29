@@ -6,9 +6,7 @@ By default, Basix uses the [nitro](https://github.com/leahneukirchen/nitro) init
 
 This is supplemented by s6' [s6-log](https://www.skarnet.org/software/s6/s6-log.html) and runits [chpst](https://smarden.org/runit/chpst.8)
 
-All "normal services" are written in the [execline](https://www.skarnet.org/software/execline/) scripting language because these are generally just `exec`s with very little logic.
-
-Core system services that perform more complex operations are not written in execline as that would be far less efficient compared to just spawning a shell.
+All services are written in, by default, POSIX shell.
 
 This wiki page exists to document basic usage of this stack, and you should absolutely consult the pages linked above for in-depth information.
 
@@ -172,7 +170,7 @@ A typical service directory may follow this structure, as an incredibly simple o
 
 When a service has a `setup` script but no `run` script, nitro considers it a `oneshot` service.
 
-If you want a long-running service, you should generally have a `run` script here that `exec`s something to replace the caller, whether that be an execline script, shell script, actual binary, whatever.
+If you want a long-running service, you should generally have a `run` script here that `exec`s something to replace the caller, whether that be a shell script, execline script, actual binary, whatever.
 
 If you have a service that has dependencies, there is an included `need` wrapper at `/usr/lib/nitro/need` that may be used in a `setup` script.
 
@@ -216,8 +214,6 @@ Given s6-log is sane, these are just plaintext logs (cough cough). View the cont
 There are a handful of services on Basix that are considered "core" services and thus are run by the init system before any of the "normal" services get to run. These are provided by the ``baseinit`` package and are kept in `/usr/lib/nitro/scripts`. If you're curious, you may view these [here](https://github.com/kkrruumm/basix-packages/tree/main/sys/baseinit/files/scripts).
 
 What actually kicks off these scripts would be `/etc/sv/SYS/setup`.
-
-These are written in POSIX shell as they perform relatively complex operations and execline becomes drastically less efficient with more complex scripts.
 
 # I don't want to use nitro!
 
