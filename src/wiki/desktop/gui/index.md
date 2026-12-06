@@ -26,4 +26,6 @@ In general, given we already have [wlroots](https://gitlab.freedesktop.org/wlroo
 
 # Login Managers
 
-[greetd](https://sr.ht/~kennylevinsen/greetd/) is in the `core` repository. To use this, install the `greetd` package and prepare for a rust bootstrap. Once installed, configure it and enable its service.
+[lidm](https://github.com/javalsai/lidm) is in the `core` repository. If you wish to use this, install the `lidm` package. Once installed, configure it and enable its service.
+
+[greetd](https://sr.ht/~kennylevinsen/greetd/) is also in the `core` repository, but is unrecommended due to being written in Rust. To use this, install the `greetd` package and prepare for a rust bootstrap. Once installed, configure it and enable its service.

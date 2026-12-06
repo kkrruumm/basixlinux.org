@@ -11,3 +11,13 @@ For information on using termfilechooser, take a look at their [manpage](https:/
 Currently, [lf](https://github.com/gokcehan/lf) is the only file manager in the `core` repository. PRs desired.
 
 lf may be supplemented by [chafa](https://hpjansson.org/chafa/) and [ffmpeg](https://ffmpeg.org/) for thumbnailing if your terminal supports it, which are also in `core`.
+
+# Image viewers
+
+[swayimg](https://github.com/artemsen/swayimg) is in the `core` repository. Simply install the `swayimg` package and view some images.
+
+[imv](https://sr.ht/~exec64/imv/) is also in the `core` repository, same deal.
+
+# Video players
+
+[mpv](https://mpv.io) is in the `core` repository. Install the `mpv` package and play back some legally acquired Linux ISOs.
