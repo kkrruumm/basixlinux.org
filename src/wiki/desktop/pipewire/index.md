@@ -58,4 +58,6 @@ If you're using fuzzel as your app launcher, you should also get a fancy little 
 
 # Tools
 
-[wiremix](https://github.com/tsowell/wiremix) is in the repository for controlling audio devices.
+[pipemixer](https://github.com/heather7283/pipemixer) is in the repository for controlling audio devices.
+
+[wiremix](https://github.com/tsowell/wiremix) is also in the repository for controlling audio devices, but is largely unrecommended due to being written in Rust. If you choose this option, be prepared for a Rust bootstrap.
