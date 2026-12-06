@@ -251,6 +251,8 @@ fsck=1
 
 where `<uuid>` for your EFI partition can be gathered from `blkid`.
 
+It is worth noting here that if you wish to use a traditional fstab instead, you may do this and the default init scripts will handle it. There is, however, no handling of `crypttab` by default as there doesn't seem to be a standard way to do this at all. `stab` is the standard way to do both of these on a Basix system.
+
 ## Setting up a boot chain
 
 This is a required step. As is, your Basix installation will be unable to boot.
