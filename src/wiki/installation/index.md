@@ -103,20 +103,6 @@ This guide largely assumes you've downloaded this to your live environment one w
 
 Note that `basix-rootfs.tar.gz` is not likely to be the exact name of the tarball you've downloaded.
 
-## Configuring the fstab
-
-If you're using Void, there is an included `xgenfstab` script that can set up your fstab for you. Arch has an equivalent to this, but it is untested by me.
-
-If you don't have an fstab generation script, you may:
-
-```
-git clone https://github.com/glacion/genfstab
-cd genfstab
-./genfstab /mnt > /mnt/etc/fstab
-```
-
-Regardless of what you do here, make sure to look over this as opposed to blindly accepting that it's valid.
-
 ## Chrooting into the Basix system
 
 Once you've done everything listed above, you should be ready to get a shell on your new Basix installation.
@@ -245,6 +231,25 @@ root=UUID=<UUID of your root partition under the luks container>
 and this config is expected to be created at `/etc/tinyramfs/config`.
 
 Note the inclusion of the `mdevd` hook and the order the hooks are listed in.
+
+## Setting up drive mounts
+
+In particular, we should have an ESP (EFI System Partition) automatically mounted.
+
+By default, Basix does not use fstab or crypttab, and instead uses [stab](/wiki/mounts), and you should read the wiki page for that.
+
+A valid configuration for the setup decribed here may be:
+
+`/etc/mnt.d/20-esp`:
+```
+dev=UUID=<uuid>
+dir=/boot/efi
+type=vfat
+opts=noatime,nosuid,nodev,noexec,umask=0077,shortname=mixed,utf8,errors=remount-ro
+fsck=1
+```
+
+where `<uuid>` for your EFI partition can be gathered from `blkid`.
 
 ## Setting up a boot chain
 
