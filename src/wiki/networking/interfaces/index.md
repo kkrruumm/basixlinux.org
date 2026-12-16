@@ -82,18 +82,18 @@ Every option here is optional, anything unset by a file is empty, and values are
 
 ## Examples
 
-Loopback:
+- Loopback:
 ```
 addr=127.0.0.1/8
 ```
 
-DHCP with SLAAC:
+- DHCP with SLAAC:
 ```
 dhcp=1
 slaac=1
 ```
 
-Static addressing, note the newlines:
+- Static addressing, note the newlines:
 ```
 addr='192.168.1.10/24
 fd00::10/64'
@@ -101,7 +101,7 @@ gateway='192.168.1.1
 fd00::1'
 ```
 
-Wireless, try home first, then a phone hotspot, and then an open network:
+- Wireless, try home first, then a phone hotspot, and then an open network:
 ```
 wifi='home hunter2 hunter2
 phone thisisapassphrase
@@ -109,7 +109,7 @@ cafe'
 dhcp=1
 ```
 
-A vlan:
+- A vlan:
 ```
 iface=eth0.10
 create='vlan id 10'
@@ -117,7 +117,7 @@ parent=eth0
 addr=10.0.10.2/24
 ```
 
-A bridge with eth0 as its child, as two files:
+- A bridge with eth0 as its child, as two files:
 ```
 # 10-br0
 create=bridge
@@ -128,7 +128,7 @@ dhcp=1
 master=br0
 ```
 
-A wireguard full tunnel:
+- A wireguard full tunnel:
 ```
 create=wireguard
 wg_key=...
@@ -143,7 +143,7 @@ gateway=10.8.0.1
 
 Everything required for a wireguard interface file may be pulled from a typical wireguard configuration file.
 
-A wireless network profile that only comes up when specifically requested and sets dns on the way up:
+- A wireless network profile that only comes up when specifically requested and sets dns on the way up:
 ```
 iface=wlan0
 noauto=1
@@ -154,6 +154,20 @@ post_up() {
     printf '%s\n' 'nameserver 10.0.1.1' > /etc/resolv.conf
 }
 ```
+
+- A normal interface gateway entry with lower routing priority:
+```
+# 10-eth0
+gateway='10.0.1.1 metric 2000'
+```
+This may be useful if you're USB tethering or likewise to another device:
+```
+# 40-usb0
+noauto=1
+dhcp=1
+```
+
+In the above example, `40-usb` may describe a USB tether from an Android device or whatever else. The priority of the normal default route thus needs to be lower, so when the tether is up, the system will choose that route over `eth0`.
 
 Since these are just POSIX shell scripts, this can be "abused," for the benefit of the administrator.
 
