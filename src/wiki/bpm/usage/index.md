@@ -5,25 +5,29 @@ title: Basix Wiki
 In general, most of your questions are probably answered by the help output:
 
 ```
-(0) sagittarius ~ > bpm help
-bpm 0.8.3 - basix package manager
+(0) sagittarius ~ > bpm
+bpm 0.13.1 - basix package manager
 
 usage: bpm <command> [argument ...]
 
   [b]uild    pkg...   build packages and any missing dependencies
-  [i]nstall  pkg...   build if needed, then install into $BPM_ROOT
+  [i]nstall  pkg...   build if needed, then install into $BPM_ROOT,
+                      -y skips the prompt
   [r]emove   pkg...   remove installed packages, -a also removes the orphans
                       that leaves behind, -f skips the reverse dependency check
   autoremove          remove every orphaned package, -n lists them instead,
                       -y skips the prompt
-  [u]pdate            pull repositories, rebuild and install what changed
+  [u]pdate            pull repositories, rebuild and install what changed,
+                      -y skips the prompt
   pin        [pkg...] pin packages at their installed version, no args
                       lists what is pinned
   unpin      pkg...   release the pin
   [p]ull              clone or pull repositories only
   [s]earch   pattern  search repositories (globs allowed)
   [q]uery    pkg      show template metadata and resolved use flags
-  [a]lternatives      list alternatives, or bpm a <pkg> <path> to swap
+  [a]lternatives      list alternatives, bpm a <pkg> [<path|pattern>...] to swap,
+                      every alternative <pkg> has when no path is given,
+                      -y skips the prompt
   verify     [pkg...] list files that no longer match what was packaged,
                       -c includes config files, --overwrite <pkg> <path>
                       restores the specified file from the archive
@@ -32,16 +36,22 @@ usage: bpm <command> [argument ...]
                       was installed
   [f]iles    pkg      list files owned by an installed package
   [o]wns     path     show which package owns a path
-  [c]hecksum [-w] pkg print blake3 sums of the dist_files (-w rewrites template)
+  [c]hecksum pkg      print the checksum= line for a template's dist_files
   [d]ownload pkg...   fetch dist_files only
+  log        [pkg]    list build logs, or show one
   clean [all]         remove build trees and staged destdirs, "all" also
                       removes the build root base
+  sign keygen prefix  create a password protected ML-DSA-87 + P-521 key pair
+                      as <prefix>.{mldsa,p521}.{key,pub}
+  sign manifest [dir] write <dir>/.bpm/manifest, the blake3 of every file
+  sign key [dir]      sign <dir>/.bpm/manifest with both parts of <key>
+  sign check [dir...] verify signed repositories, every trusted one by default
   [h]elp, [v]ersion
 
 config: /etc/bpm/bpm.conf
-repos:  /home/kris/basixpersonal /home/kris/basixstaging /var/db/bpm/repos/core
+repos:  /home/kris/basix-landlock /home/kris/basixstaging /var/db/bpm/repos/core /var/db/bpm/repos/personal 
 build:  /var/cache/bpm/buildroot
-(0) sagittarius ~ >
+(1) sagittarius ~ > 
 ```
 
 If not, read on for specific details.
@@ -182,6 +192,8 @@ This output lists the potential alternative package to supply a given path.
 
 For example, if I wanted `loksh` to be the provider of my `/usr/bin/sh` on my system, I can simply swap this by running ``bpm a loksh /usr/bin/sh``. The binary/file/whatever that previously sat in that path will be moved into the choices store, so you may swap back just as easily.
 
+If I wish to replace one package wholly with another, that being all of their conflicts, you may simply run ``bpm a chimerautils``, for example. In this example, `chimerautils` would be replaced as the new provider for anything it currently conflicts with.
+
 Get creative, and try not to break shit as there aren't really any safeguards here.
 
 This feature is also how may one may perform a clean initial migration of something like a coreutils provider. As of the time of writing, I am using `chimerautils` on my system as opposed to busybox, and once migrated, I simply removed the `busybox` package from my system. Note that busybox is still needed for build environments unless you choose to modify that too (which is very doable as well).
@@ -298,25 +310,36 @@ Here's a quick rundown:
 - package.use - user overrides for package use flags, this is how you customize your builds of things
 - repos.conf - the list of package repositories, resolved top to bottom and the first match for a package is kept
 
-I'm not going to elaborate on all of this in this document, as I believe the package comments provide plenty of information.
+I'm not going to elaborate on all of this in this document, as I believe the comments provide plenty of information.
 
 Here's a brief example of my repos.conf, though:
 
 ```
+(0) sagittarius bpm > cat repos.conf 
 # /etc/bpm/repos.conf - package repositories, highest priority first
 #
-#    <name> <git url or absolute path> [branch]
+#    <name> <git url or absolute path> [branch] [untrusted]
 #
 # git entries are cloned into $BPM_REPODIR/<name> by `bpm pull`, absolute
 # paths are used where they are, which is useful for local "overlays"
 #
 # the first repository providing a template wins, so a local overlay listed
 # above core lets you shadow any package
+#
+# every repo that should be signed should have a key in BPM_KEYDIR
+# unless the fourth column in a listing here is 'untrusted' in which case
+# it isnt checked at all, use - for the branch to keep the default
+#
+#    local /home/me/overlay - untrusted
+#
+# templates could be in <repo>/<pkg>/template, <repo>/<category>/pkg/template,
+# or <repo>/<category>/<subcategory>/<pkg>/template, shallowest wins
 
-#local /home/me/overlay
-personal /home/kris/basixpersonal
-local /home/kris/basixstaging
+#local /home/me/overlay - untrusted
+staging /home/kris/basixstaging - untrusted
 core https://github.com/kkrruumm/basix-packages.git main
+personal https://github.com/kkrruumm/basix-personal.git main untrusted
+(0) sagittarius bpm > 
 ```
 
 # Config handling
@@ -330,3 +353,53 @@ bpm will treat *every* file in /etc as a config.
 When updating a package that provides a config, bpm will check to see if that configs hash matches the hash of the one it shipped last, meaning the user hasn't modified it. In this case, bpm will overwrite the config automatically.
 
 If the hash doesn't match, this implies the user has modified it, and thus the new config will instead be stored next to the existing one as `config.new`.
+
+# Repo signatures
+
+The Basix Linux `core` repository is signed with both ML-DSA-87 *and* ECDSA P521, provided by our own frontend to mldsa-native [here](https://github.com/kkrruumm/mldsa-cli) and LibreSSL, respectively.
+
+Any repository, local or remote, will be refused by `bpm` unless it is either signed or marked `untrusted` in your `repos.conf`, as seen in the example above.
+
+What specifically is signed is `<repo-root>/.bpm/manifest`, which is a file that contains a blake3 hash of **every** file in the repo. Once `bpm` checks both signatures on a manifest, it will b3sum every file in the repo according to the manifest. If there are any mismatches, the repo will be rejected. Given how performant blake3 is, there isn't a speed concern here; speed shouldn't be your primary concern anyway.
+
+Do note that, by default, `bpm` will distrust repos that haven't had a new signature/manifest in 14 days. You may either raise this limit or disable this check.
+
+Assuming you have your own repo, `bpm` provides the tools needed to generate your keys, as well as maintain/sign/create your manifest.
+
+## Generating signing keys
+
+To generate signing keys, you may, for example:
+
+```
+mkdir -p ~/bpm-keys && chmod 700 ~/bpm-keys
+bpm sign keygen ~/bpm-keys/myrepo
+```
+
+`bpm` will then prompt you for a password of at least 8 characters and generate four files:
+
+* ``myrepo.mldsa.key``, ``myrepo.p521.key`` - Private keys. Do not share these.
+* ``myrepo.mldsa.pub``, ``myrepo.p521.pub`` - Public keys. These are to be shared.
+
+## Trusting keys
+
+Given the above example, add the public keys to the system:
+```
+install -m 644 myrepo.mldsa.pub myrepo.p521.pub /etc/bpm/keys/
+```
+
+## Signing a repository
+
+From the root of a repository, assuming you're initializing a new manifest on a remote git repo:
+
+```
+bpm sign manifest # generates the manifest of blake3 hashes
+bpm sign ~/bpm-keys/myrepo # signs the manifest with ML-DSA-87 and ECDSA P521
+BPM_KEYDIR=~/bpm-keys bpm sign check . # verifies the signature
+git add .bpm
+git commit -m 'sign'
+git push
+```
+
+Note that `check` will only pass if the public keys are already in your `/etc/bpm/keys`.
+
+Manifest generation and signing the manifest must be repeated after EVERY change to the repository.
